@@ -47,6 +47,7 @@ from .const import (
     SENSOR_MONTHLY_REMAINING,
     SENSOR_PROJECTED_COST,
     SENSOR_PROJECTED_OVERAGE,
+    SENSOR_PROJECTED_DEVIATION,
     SENSOR_DEVIATION_TODAY,
     SENSOR_STATUS,
     SENSOR_TARGET_TODAY,
@@ -183,6 +184,11 @@ SENSOR_DESCRIPTIONS: tuple[CarRentalSensorEntityDescription, ...] = (
         SENSOR_PROJECTED_OVERAGE,
         "mdi:alert-circle",
         lambda data: data.stats.projected_overage_km,
+    ),
+    _distance(
+        SENSOR_PROJECTED_DEVIATION,
+        "mdi:plus-minus-variant",
+        lambda data: data.stats.projected_deviation_km,
     ),
     # The unit (Home Assistant's currency) is set on the entity at runtime.
     CarRentalSensorEntityDescription(

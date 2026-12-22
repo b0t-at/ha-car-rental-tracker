@@ -110,6 +110,9 @@
       "projected_overage": {
         "name": "Projected Overage"
       },
+      "projected_deviation": {
+        "name": "Projected Deviation"
+      },
       "projected_cost": {
         "name": "Projected Cost"
       },
