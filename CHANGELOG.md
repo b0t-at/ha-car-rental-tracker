@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.0](https://github.com/b0t-at/ha-car-rental-tracker/compare/v1.6.0...v1.7.0) (2026-12-22)
+
+
+### Features
+
+* add signed Projected Deviation sensor ([#40](https://github.com/b0t-at/ha-car-rental-tracker/issues/40)) ([835e266](https://github.com/b0t-at/ha-car-rental-tracker/commit/835e26687776d2c433fcdb8e38c9e35d020de179))
+
 ## [1.6.0](https://github.com/b0t-at/ha-car-rental-tracker/compare/v1.5.0...v1.6.0) (2026-11-16)
 
 
