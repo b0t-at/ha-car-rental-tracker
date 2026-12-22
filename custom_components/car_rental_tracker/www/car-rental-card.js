@@ -33,6 +33,7 @@ const SENSOR_KEYS = [
   'days_remaining',
   'days_elapsed',
   'projected_overage',
+  'projected_deviation',
   'projected_cost',
   'status',
   'target_today',
@@ -97,6 +98,7 @@ const TRANSLATIONS = {
     monthly_used: '{percent} of monthly allowance used',
     section_projections: 'Projections',
     projection_km: 'Projected KM at End',
+    projection_deviation: 'Projected Deviation',
     projection_overage: 'Projected Overage',
     projection_cost: 'Estimated Cost',
     alert_critical: 'CRITICAL: You have exceeded your KM allowance!',
@@ -155,6 +157,7 @@ const TRANSLATIONS = {
     monthly_used: '{percent} des Monatskontingents genutzt',
     section_projections: 'Prognosen',
     projection_km: 'Prognostizierte km bei Vertragsende',
+    projection_deviation: 'Prognostizierte Abweichung',
     projection_overage: 'Prognostizierte Mehrkilometer',
     projection_cost: 'Geschätzte Kosten',
     alert_critical: 'KRITISCH: Du hast dein Kilometerkontingent überschritten!',
@@ -320,6 +323,7 @@ const cardTemplate = (t) => `
         <h3>${escapeHtml(t('section_projections'))}</h3>
         <div class="projection-stats">
           ${projectionItem('projected', 'mdi:chart-line', t('projection_km'))}
+          ${projectionItem('deviation', 'mdi:plus-minus-variant', t('projection_deviation'))}
           ${projectionItem('overage', 'mdi:alert-circle', t('projection_overage'))}
           ${projectionItem('cost', 'mdi:cash', t('projection_cost'))}
         </div>
@@ -714,6 +718,19 @@ class CarRentalCard extends HTMLElement {
     projected.classList.toggle('warning', isOver);
     this._refs.overageRow.hidden = !isOver;
     this._refs.costRow.hidden = !isOver;
+
+    // Signed distance to the allowance at contract end; negative means KM
+    // left over. Hidden for older integration versions without the sensor.
+    const deviation = this._num(s.projected_deviation);
+    const deviationEl = this._refs.deviation;
+    this._refs.deviationRow.hidden = deviation === null;
+    if (deviation !== null) {
+      deviationEl.textContent =
+        `${this._formatNumber(deviation, 0, { signDisplay: 'exceptZero' })} ${this._unit(s.projected_deviation, 'km')}`;
+    }
+    deviationEl.classList.toggle('over', deviation !== null && deviation > 0);
+    deviationEl.classList.toggle('under', deviation !== null && deviation < 0);
+
     if (isOver) {
       this._refs.overage.textContent = this._formatDistance(s.projected_overage);
       this._refs.cost.textContent = this._formatCost(s.projected_cost);
@@ -1011,6 +1028,8 @@ class CarRentalCard extends HTMLElement {
       .projection-label ha-icon { --mdc-icon-size: 20px; }
       .projection-value { font-size: 18px; font-weight: 600; color: var(--primary-text-color); }
       .projection-value.warning { text-decoration: underline var(--crt-warning) 2px; }
+      .projection-value.over { color: var(--crt-warning); }
+      .projection-value.under { color: var(--crt-ok); }
 
       .alerts { display: flex; flex-direction: column; gap: 12px; }
       .alert {

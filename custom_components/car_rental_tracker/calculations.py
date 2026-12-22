@@ -40,6 +40,7 @@ class RentalStats(NamedTuple):
     days_elapsed: int
     days_total: int
     projected_overage_km: float
+    projected_deviation_km: float
     projected_cost: float
     status: str
     is_over_limit: bool
@@ -127,7 +128,9 @@ def calculate_rental_stats(
         odometer_at_month_start=odometer_at_month_start,
     )
 
-    projected_overage_km = max(km_projected - km_allowed_total, 0)
+    # Signed: negative when the projection stays below the allowance.
+    projected_deviation_km = km_projected - km_allowed_total
+    projected_overage_km = max(projected_deviation_km, 0)
     projected_cost = projected_overage_km * overage_cost_per_km
 
     is_over_limit = total_driven_km > km_allowed_total
@@ -151,6 +154,7 @@ def calculate_rental_stats(
         days_elapsed=days_elapsed,
         days_total=days_total,
         projected_overage_km=round(projected_overage_km, 2),
+        projected_deviation_km=round(projected_deviation_km, 2),
         projected_cost=round(projected_cost, 2),
         status=status,
         is_over_limit=is_over_limit,

@@ -110,6 +110,9 @@
       "projected_overage": {
         "name": "Prognostizierte Mehrkilometer"
       },
+      "projected_deviation": {
+        "name": "Prognostizierte Abweichung"
+      },
       "projected_cost": {
         "name": "Prognostizierte Kosten"
       },

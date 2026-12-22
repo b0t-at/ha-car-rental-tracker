@@ -47,9 +47,9 @@ custom_components/car_rental_tracker/
 
 #### Sensor entities (sensor.py)
 - Each sensor is a `CarRentalSensorEntityDescription` in `SENSOR_DESCRIPTIONS` with a `value_fn` (and optionally an `attributes_fn`) that reads `CarRentalData`. One entity class, `CarRentalSensor`, serves all of them.
-- 19 sensors per config entry, all on one device named after the contract (`contract_name()` in `__init__.py`: the `name` from the entry data, or `Car Rental Tracker (<start date>)` for entries without one). The unique id is `<entry_id>_<key>`.
+- 20 sensors per config entry, all on one device named after the contract (`contract_name()` in `__init__.py`: the `name` from the entry data, or `Car Rental Tracker (<start date>)` for entries without one). The unique id is `<entry_id>_<key>`.
 - Push-based: they update when the coordinator notifies them; they don't poll. They are unavailable while the coordinator data is `None`.
-- `has_entity_name` is set and each sensor has a `translation_key` equal to its key (`current_odometer`, `total_driven`, `km_allowed`, `km_remaining`, `km_projected`, `time_progress`, `km_progress`, `monthly_driven`, `monthly_remaining`, `monthly_allowance`, `days_remaining`, `days_elapsed`, `projected_overage`, `projected_cost`, `status`, `target_today`, `deviation_today`, `daily_average`, `daily_target`).
+- `has_entity_name` is set and each sensor has a `translation_key` equal to its key (`current_odometer`, `total_driven`, `km_allowed`, `km_remaining`, `km_projected`, `time_progress`, `km_progress`, `monthly_driven`, `monthly_remaining`, `monthly_allowance`, `days_remaining`, `days_elapsed`, `projected_overage`, `projected_deviation`, `projected_cost`, `status`, `target_today`, `deviation_today`, `daily_average`, `daily_target`).
 - Each sensor requests the entity id `sensor.<slugified contract name>_<key>` (`entity_object_id()` in `sensor.py`, set through `async_generate_entity_id`), so ids don't depend on the system language, for example `sensor.car_rental_tracker_km_remaining`. The entity registry only uses it for a new entity: existing entities keep their ids, and a taken id gets a suffix such as `_2`. Changing the name later renames the device but keeps the existing ids.
 - The device name is not translated. The entity names come from `translations/<language>.json`. Home Assistant builds the object id from the entity name in `hass.config.language` if that language is in `homeassistant.generated.languages.NATIVE_ENTITY_IDS` (which includes `de`), otherwise from the English name (`EntityPlatform.async_load_translations` and `Entity.suggested_object_id` in Home Assistant core). Entities created before 1.6 didn't request an id, so with German as the system language their id suffix is the slugified German name, not the key. Code must never derive a sensor from its entity id; use the unique id or the `translation_key`.
 - Status is an `enum` sensor with the options `ok`, `warning` and `critical` (translated). Its attributes are `is_over_limit`, `is_projected_over`, `days_elapsed` and `days_total`.
@@ -57,6 +57,7 @@ custom_components/car_rental_tracker/
 - Days Remaining and Days Elapsed use the `duration` device class with the unit `d`.
 - Daily Average and Daily Target use the unit `km/d` without a device class (Home Assistant has no km per day unit) and the state class `measurement`. Daily Average is unknown before the contract starts.
 - Target Today and Deviation Today are `measurement` distance sensors; Deviation Today is positive when more was driven than the target line allows.
+- Projected Deviation is a `measurement` distance sensor with the same sign convention: positive when the projection is above the allowance, negative for the KM projected to be left unused. Projected Overage stays clamped at 0, and Projected Cost and Status use it unchanged.
 - Projected Cost is a `monetary` sensor without a state class; its unit is the Home Assistant currency (`hass.config.currency`).
 - Monthly Driven has the attributes `monthly_baseline` (the month-start odometer reading from history; empty when the initial odometer or the estimate is used) and `monthly_baseline_source` (where the month-start reading came from).
 
@@ -77,7 +78,8 @@ All calculations are in `calculations.py`. `calculate_rental_stats()` takes an o
 time_progress = days_elapsed / days_total × 100      (clamped to 0..100)
 km_progress   = total_driven / km_allowed × 100
 km_projected  = total_driven + (total_driven / days_elapsed) × days_remaining
-projected_overage = max(km_projected - km_allowed, 0)
+projected_deviation = km_projected - km_allowed
+projected_overage   = max(projected_deviation, 0)
 projected_cost    = projected_overage × overage_cost_per_km
 ```
 
@@ -122,7 +124,7 @@ A history baseline is computed once per month and persisted with `homeassistant.
    - Monthly KM allowance, initial odometer, overage cost per KM (number inputs)
    - Odometer entity (entity selector; `sensor` or `input_number` domain)
 3. The flow checks that the end date is after the start date and that the odometer entity exists and has a numeric state (`invalid_odometer` otherwise). The schema requires a monthly allowance of at least 1 and a non-negative initial odometer and overage cost.
-4. The entry creates one device with 19 sensors.
+4. The entry creates one device with 20 sensors.
 
 #### Entry migration
 - The config entry version is 1.2. `async_migrate_entry` moves 1.1 entries to 1.2 by storing their previous device name (`Car Rental Tracker (<start date>)`) as `name`, so the device keeps its name. The generated title `Car Rental (<start date>)` becomes the name; a title the user changed is kept. Entity ids are not touched.
@@ -177,7 +179,7 @@ The card's texts are kept in a translation dictionary in `www/car-rental-card.js
 1. **Main stats**: current odometer, total driven, KM remaining, days left
 2. **Progress**: time and KM progress bars with a pace indicator, and the target line: target today, deviation, actual and target KM per day (hidden when the integration doesn't provide these sensors)
 3. **This month**: calendar-month driven, remaining and allowance with a progress bar
-4. **Projections**: projected KM, overage and cost
+4. **Projections**: projected KM, projected deviation (signed, colored by sign; hidden when the sensor is missing), overage and cost
 5. **Alerts**: warning and critical messages
 
 Sections 2 to 5 can be hidden with `show_progress`, `show_month`, `show_projections` and `show_alerts`; `getCardSize()` counts only the visible ones.
@@ -200,7 +202,7 @@ python -m pytest tests -v
 `sensor.py`, `config_flow.py`, `__init__.py` and the card have no automated tests. Check them by hand:
 
 - [ ] Set up the integration through the UI, with a `sensor` and with an `input_number` as the odometer
-- [ ] All 19 sensors are created with English entity ids, also with German as the system language
+- [ ] All 20 sensors are created with English entity ids, also with German as the system language
 - [ ] An entry created with 1.5 keeps its device name and entity ids after the update
 - [ ] A lower `sensor` reading is ignored with a warning; a lower `input_number` value is accepted
 - [ ] The card editor shows the display options, also with a leftover Lovelace resource

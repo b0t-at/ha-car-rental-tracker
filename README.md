@@ -11,7 +11,7 @@ Track a car rental or lease contract that has a KM allowance. Car Rental Tracker
 - **Odometer tracking**: uses any `sensor` or `input_number` entity that holds your car's odometer reading in km
 - **Contract totals**: total KM driven, total allowance, remaining KM
 - **Time vs. KM progress**: compare the share of the contract period that has passed with the share of the allowance you have used
-- **Projections**: projected KM at contract end, projected overage and projected overage cost
+- **Projections**: projected KM at contract end, projected deviation from the allowance (plus or minus), projected overage and projected overage cost
 - **Monthly statistics**: KM driven and remaining in the current calendar month, plus the configured monthly allowance
 - **Target line**: where you should be today, how far you are above or below it, and your daily average against the daily target
 - **Status**: `ok`, `warning` or `critical`, usable in automations
@@ -76,7 +76,7 @@ Add the integration once per contract and give each one its own name, for exampl
 
 ## Sensors
 
-Each contract creates 19 sensors on one device. Entity ids are built from the contract name and the English sensor key, in every language:
+Each contract creates 20 sensors on one device. Entity ids are built from the contract name and the English sensor key, in every language:
 
 ```
 sensor.<name>_<sensor>
@@ -98,7 +98,8 @@ For a contract named "Car Rental Tracker" (the default), the KM Remaining sensor
 | Monthly Allowance | `monthly_allowance` | Configured KM allowance per month | km |
 | Days Remaining | `days_remaining` | Days until the contract end date | d |
 | Days Elapsed | `days_elapsed` | Days since the contract start date | d |
-| Projected Overage | `projected_overage` | Projected KM above the allowance at contract end | km |
+| Projected Overage | `projected_overage` | Projected KM above the allowance at contract end (never below 0) | km |
+| Projected Deviation | `projected_deviation` | KM Projected minus KM Allowed; positive when you are projected to exceed the allowance, negative for the KM you are projected to leave unused | km |
 | Projected Cost | `projected_cost` | Projected overage × overage cost per KM | Home Assistant currency |
 | Status | `status` | `ok`, `warning` or `critical` | - |
 | Target Today | `target_today` | KM you may have driven by today if you spread the allowance evenly over the contract | km |

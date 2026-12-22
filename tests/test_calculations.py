@@ -338,6 +338,24 @@ class TestTargetAndDailyRates:
 
         assert stats.deviation_today_km == pytest.approx(-1000, abs=0.01)
 
+    def test_projection_below_allowance_is_negative_deviation(self):
+        # Half the time elapsed with a quarter of the allowance driven.
+        stats = _stats(date(2024, 7, 1), 3000)
+
+        assert stats.projected_overage_km == 0.0
+        assert stats.projected_deviation_km == pytest.approx(
+            stats.km_projected - stats.km_allowed, abs=0.01
+        )
+        assert stats.projected_deviation_km < 0
+
+    def test_projection_above_allowance_matches_overage(self):
+        stats = _stats(date(2024, 7, 1), 9000)
+
+        assert stats.projected_deviation_km > 0
+        assert stats.projected_deviation_km == pytest.approx(
+            stats.projected_overage_km, abs=0.01
+        )
+
     def test_daily_average_uses_elapsed_days_including_start_day(self):
         stats = _stats(date(2024, 1, 10), 500)
 
